@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>テープの魔術師 - TAPE WIZARD</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0a0a;
+            color: #00ff41;
+            min-height: 100vh;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 390px;
+            margin: 0 auto;
+            min-height: 100vh;
+            position: relative;
+            background: linear-gradient(45deg, #1a1a2e, #16213e, #0f3460);
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px;
+            text-align: center;
+            border-bottom: 2px solid #00ff41;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .title {
+            font-size: 18px;
+            color: #00ff41;
+            text-shadow: 0 0 10px #00ff41;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: #666;
+            font-family: Arial, sans-serif;
+        }
+
+        .main-content {
+            padding: 20px 15px;
+            min-height: calc(100vh - 100px);
+        }
+
+        .tape-collection {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            color: #00ff41;
+            margin-bottom: 15px;
+            text-align: center;
+            text-shadow: 0 0 5px #00ff41;
+        }
+
+        .tape-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .tape-card {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tape-card:hover {
+            border-color: #00ff41;
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .tape-image {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #2a2a2a, #404040);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+        }
+
+        .tape-title {
+            font-size: 14px;
+            color: #00ff41;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .tape-status {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .condition-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 3px;
+            margin-bottom: 8px;
+        }
+
+        .condition-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #333;
+        }
+
+        .condition-dot.good { background: #00ff41; }
+        .condition-dot.fair { background: #ffaa00; }
+        .condition-dot.poor { background: #ff4444; }
+
+        .repair-btn {
+            background: #003d1a;
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .repair-btn:hover {
+            background: #00ff41;
+            color: #000;
+        }
+
+        .repair-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: #1a1a2e;
+            margin: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid #00ff41;
+            position: relative;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: #00ff41;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .repair-interface {
+            text-align: center;
+        }
+
+        .tape-detail-image {
+            width: 100%;
+            max-width: 250px;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin: 20px auto;
+            display: block;
+            background: linear-gradient(45deg, #2a2a2a, #404040);
+        }
+
+        .repair-steps {
+            margin: 20px 0;
+        }
+
+        .repair-step {
+            background: rgba(0, 0, 0, 0.5);
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 3px solid #666;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .repair-step.active {
+            border-left-color: #00ff41;
+            background: rgba(0, 255, 65, 0.1);
+        }
+
+        .repair-step.completed {
+            border-left-color: #00aa33;
+            background: rgba(0, 170, 51, 0.2);
+        }
+
+        .step-title {
+            font-size: 14px;
+            color: #00ff41;
+            margin-bottom: 5px;
+        }
+
+        .step-description {
+            font-size: 12px;
+            color: #999;
+            line-height: 1.4;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #333;
+            border-radius: 4px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff41, #00aa33);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .action-button {
+            background: #003d1a;
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            margin: 10px 5px;
+            transition: all 0.3s ease;
+        }
+
+        .action-button:hover {
+            background: #00ff41;
+            color: #000;
+        }
+
+        .action-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .story-text {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+            border-left: 3px solid #00ff41;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #ccc;
+        }
+
+        .stats-panel {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 1px solid #333;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .stat-label {
+            color: #999;
+        }
+
+        .stat-value {
+            color: #00ff41;
+            font-weight: bold;
+        }
+
+        .notification {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 255, 65, 0.9);
+            color: #000;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-size: 14px;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .notification.show {
+            opacity: 1;
+        }
+
+        .game-screen {
+            background: #000;
+            border: 2px solid #00ff41;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .game-title {
+            font-size: 18px;
+            color: #00ff41;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #00ff41;
+        }
+
+        .game-content {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #ccc;
+            max-width: 300px;
+        }
+
+        .choice-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .choice-btn {
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 13px;
+        }
+
+        .choice-btn:hover {
+            background: rgba(0, 255, 65, 0.2);
+            border-color: #00aa33;
+        }
+
+        .loading-animation {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #333;
+            border-radius: 50%;
+            border-top-color: #00ff41;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .glitch {
+            animation: glitch 0.3s;
+        }
+
+        @keyframes glitch {
+            0%, 100% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+        }
+
+        @media (max-width: 390px) {
+            .container {
+                max-width: 100%;
+            }
+            
+            .tape-grid {
+                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            }
+            
+            .modal-content {
+                margin: 10px;
+                padding: 15px;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .typewriter {
+            overflow: hidden;
+            border-right: .15em solid #00ff41;
+            white-space: nowrap;
+            margin: 0 auto;
+            letter-spacing: .15em;
+            animation: typing 3.5s steps(40, end), blink-caret .75s step-end infinite;
+        }
+
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: #00ff41; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 class="title">テープの魔術師</h1>
+            <p class="subtitle">TAPE WIZARD - Digital Archaeologist</p>
+        </header>
+
+        <main class="main-content">
+            <section class="tape-collection">
+                <h2 class="section-title">📼 発見されたカセットテープ</h2>
+                <div class="tape-grid" id="tapeGrid"></div>
+            </section>
+
+            <section class="stats-panel">
+                <h3 class="section-title">📊 魔術師ステータス</h3>
+                <div class="stat-row">
+                    <span class="stat-label">復元成功:</span>
+                    <span class="stat-value" id="successCount">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">経験値:</span>
+                    <span class="stat-value" id="experience">0 XP</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">レベル:</span>
+                    <span class="stat-value" id="level">見習い</span>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Repair Modal -->
+    <div id="repairModal" class="modal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+            <div class="repair-interface">
+                <h3 id="modalTapeTitle" class="game-title"></h3>
+                <img id="modalTapeImage" class="tape-detail-image" alt="Tape Image">
+                <div class="story-text" id="modalStoryText"></div>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                
+                <div class="repair-steps" id="repairSteps"></div>
+                
+                <div id="gameScreen" class="game-screen hidden">
+                    <div class="game-title" id="gameTitle"></div>
+                    <div class="game-content" id="gameContent"></div>
+                    <div class="choice-buttons" id="choiceButtons"></div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="action-button" id="startRepair" onclick="startRepair()">修復開始</button>
+                    <button class="action-button" id="playGame" onclick="playGame()" style="display: none;">ゲーム起動</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // Game Data
+        const tapeData = [
+            {
+                id: 1,
+                title: "呪われた学園",
+                status: "劣化 - 要修復",
+                condition: "poor",
+                story: "1987年に開発された学園ホラーADV。開発者の田中氏が制作中に行方不明となり、未完成のまま放置された。テープには彼の最後のメッセージが...",
+                image: "assets/illustrations/tapes/cursed_school.png",
+                repaired: false,
+                steps: [
+                    { title: "カセットケースの分解", description: "慎重にケースのネジを外し、内部のテープリールを確認する", completed: false },
+                    { title: "テープの清拭", description: "アルコール系クリーナーで磁気テープの汚れを除去", completed: false },
+                    { title: "ヘッドクリーニング", description: "データレコーダーの磁気ヘッドを綿棒で清掃", completed: false },
+                    { title: "位相調整", description: "PHASEスイッチとボリュームを最適な状態に調整", completed: false },
+                    { title: "データ復元", description: "音声波形をデジタル変換し、プログラムデータを抽出", completed: false }
+                ],
+                gameData: {
+                    title: "呪われた学園 - Chapter 1",
+                    scenes: [
+                        {
+                            text: "夜の学校に忍び込んだあなた。廊下に響く不気味な足音...どちらに向かいますか？",
+                            choices: [
+                                { text: "音楽室へ向かう", weight: { curious: 2, brave: 1 } },
+                                { text: "図書室へ向かう", weight: { analytical: 2, cautious: 1 } },
+                                { text: "理科室へ向かう", weight: { skeptical: 2, brave: 1 } }
+                            ]
+                        },
+                        {
+                            text: "部屋の中で古いピアノが一人でに鳴り響いている...どうしますか？",
+                            choices: [
+                                { text: "ピアノに近づく", weight: { curious: 3, brave: 2 } },
+                                { text: "部屋を出る", weight: { cautious: 3, logical: 1 } },
+                                { text: "録音を開始する", weight: { analytical: 2, curious: 1 } }
+                            ]
+                        },
+                        {
+                            text: "突然、黒板に文字が浮かび上がった『助けて...』あなたは？",
+                            choices: [
+                                { text: "メッセージに返事する", weight: { empathetic: 3, brave: 1 } },
+                                { text: "写真を撮る", weight: { analytical: 2, skeptical: 1 } },
+                                { text: "その場を離れる", weight: { cautious: 3, logical: 2 } }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                id: 2,
+                title: "時の迷宮",
+                status: "音声ノイズあり",
+                condition: "fair",
+                story: "時間操作をテーマにしたSF RPG。開発チーム『タイムループ』が制作。しかし発売直前、メンバー全員が同じ日に事故に遭うという不可解な事件が...",
+                image: "assets/illustrations/tapes/time_labyrinth.png",
+                repaired: false,
+                steps: [
+                    { title: "ノイズ除去", description: "音声波形からデジタルノイズとハムノイズを除去", completed: false },
+                    { title: "速度補正", description: "テープ速度の不均一を補正し、正しい再生速度に調整", completed: false },
+                    { title: "データ抽出", description: "クリーンな音声からバイナリデータを復元", completed: false }
+                ],
+                gameData: {
+                    title: "時の迷宮 - Temporal Nexus",
+                    scenes: [
+                        {
+                            text: "時空の歪みに巻き込まれたあなた。目の前に3つの扉が現れました。",
+                            choices: [
+                                { text: "過去への扉を選ぶ", weight: { nostalgic: 3, cautious: 1 } },
+                                { text: "未来への扉を選ぶ", weight: { ambitious: 3, curious: 2 } },
+                                { text: "現在の扉を選ぶ", weight: { logical: 3, realistic: 2 } }
+                            ]
+                        },
+                        {
+                            text: "時間が止まった世界で、動き続けているのはあなただけ。何をしますか？",
+                            choices: [
+                                { text: "人々を助けようとする", weight: { empathetic: 3, heroic: 2 } },
+                                { text: "この現象を調査する", weight: { analytical: 3, curious: 2 } },
+                                { text: "元の時間に戻る方法を探す", weight: { logical: 3, goal_oriented: 2 } }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                id: 3,
+                title: "深海の歌声",
+                status: "復元可能",
+                condition: "good",
+                story: "海底遺跡を舞台にしたアドベンチャーゲーム。作曲家でもあった開発者の水野氏が、ゲーム内BGMに込めた『人魚の歌声』には秘密が...",
+                image: "assets/illustrations/tapes/deep_sea_song.png",
+                repaired: false,
+                steps: [
+                    { title: "音質向上", description: "高周波ノイズを除去し、音質を向上させる", completed: false },
+                    { title: "データ検証", description: "チェックサムを確認し、データの整合性を検証", completed: false }
+                ],
+                gameData: {
+                    title: "深海の歌声 - Siren's Call",
+                    scenes: [
+                        {
+                            text: "深海で美しい歌声を聞いたあなた。歌声の主を探しますか？",
+                            choices: [
+                                { text: "歌声を追いかける", weight: { curious: 3, romantic: 2 } },
+                                { text: "慎重に距離を保つ", weight: { cautious: 3, analytical: 1 } },
+                                { text: "歌声を録音する", weight: { analytical: 2, practical: 2 } }
+                            ]
+                        },
+                        {
+                            text: "古代の石碑に刻まれた文字を発見。解読しますか？",
+                            choices: [
+                                { text: "すぐに解読に取り組む", weight: { curious: 3, intellectual: 2 } },
+                                { text: "仲間と相談してから", weight: { collaborative: 3, cautious: 1 } },
+                                { text: "写真だけ撮って後で", weight: { practical: 3, logical: 2 } }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                id: 4,
+                title: "電子の悪夢",
+                status: "高度な劣化",
+                condition: "poor",
+                story: "サイバーパンク世界を描いたRPG。開発者の佐藤氏は『このゲームは現実になる』という謎の言葉を残して失踪。テープからは時折、現在の日付が...",
+                image: "assets/illustrations/tapes/cyber_nightmare.png",
+                repaired: false,
+                steps: [
+                    { title: "重度損傷修復", description: "磁気データの重度損傷箇所を特殊技術で修復", completed: false },
+                    { title: "セクター再構築", description: "失われたデータセクターを推測アルゴリズムで再構築", completed: false },
+                    { title: "危険信号検出", description: "異常なデータパターンを検出・隔離", completed: false },
+                    { title: "セキュリティ確認", description: "復元データに潜む未知のコードを分析", completed: false }
+                ],
+                gameData: {
+                    title: "電子の悪夢 - Cyber Reality",
+                    scenes: [
+                        {
+                            text: "ネットワークに侵入したあなた。AIが『現実』について語りかけてきます。",
+                            choices: [
+                                { text: "AIの話を聞く", weight: { curious: 3, open_minded: 2 } },
+                                { text: "システムから脱出", weight: { cautious: 3, realistic: 2 } },
+                                { text: "AIに質問する", weight: { analytical: 3, intellectual: 2 } }
+                            ]
+                        },
+                        {
+                            text: "仮想空間と現実の境界が曖昧になってきました。どう対処しますか？",
+                            choices: [
+                                { text: "境界を受け入れる", weight: { philosophical: 3, open_minded: 2 } },
+                                { text: "現実に戻ろうとする", weight: { realistic: 3, logical: 2 } },
+                                { text: "両方を観察する", weight: { analytical: 3, balanced: 2 } }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                id: 5,
+                title: "失われた記憶",
+                status: "部分的損失",
+                condition: "fair",
+                story: "記憶喪失をテーマにしたサイコホラー。プレイヤーの選択によってストーリーが変化する先進的なシステムを採用。しかし開発者も記憶を失い...",
+                image: "assets/illustrations/tapes/lost_memory.png",
+                repaired: false,
+                steps: [
+                    { title: "記憶断片収集", description: "散在するデータ片を丁寧に収集", completed: false },
+                    { title: "順序再構築", description: "バラバラになった記憶の順序を論理的に再構築", completed: false },
+                    { title: "欠損部補完", description: "失われた記憶を文脈から推測して補完", completed: false }
+                ],
+                gameData: {
+                    title: "失われた記憶 - Memoria",
+                    scenes: [
+                        {
+                            text: "鏡を見ても自分の顔を思い出せません。どうしますか？",
+                            choices: [
+                                { text: "写真を探す", weight: { practical: 3, analytical: 1 } },
+                                { text: "他人に聞く", weight: { social: 3, trusting: 2 } },
+                                { text: "受け入れる", weight: { philosophical: 3, adaptive: 2 } }
+                            ]
+                        },
+                        {
+                            text: "断片的な記憶が蘇ります。信じますか？",
+                            choices: [
+                                { text: "記憶を信じる", weight: { trusting: 3, intuitive: 2 } },
+                                { text: "疑って検証する", weight: { skeptical: 3, analytical: 2 } },
+                                { text: "部分的に受け入れる", weight: { balanced: 3, cautious: 1 } }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ];
+
+        // Personality Types
+        const personalityTypes = {
+            "デジタル考古学者": {
+                traits: ["analytical", "curious", "methodical"],
+                description: "データの奥に眠る真実を探求する冷静な研究者",
+                color: "#00ff41"
+            },
+            "記憶の番人": {
+                traits: ["empathetic", "protective", "nostalgic"],
+                description: "失われた思い出を大切に守り続ける優しい魂",
+                color: "#4169e1"
+            },
+            "時空の旅人": {
+                traits: ["adventurous", "curious", "open_minded"],
+                description: "過去と未来を自由に行き来する探検家",
+                color: "#9932cc"
+            },
+            "現実主義者": {
+                traits: ["logical", "practical", "skeptical"],
+                description: "事実に基づいて冷静に判断する合理的思考者",
+                color: "#ff6347"
+            },
+            "共感の魔術師": {
+                traits: ["empathetic", "intuitive", "collaborative"],
+                description: "他者の心に寄り添い理解する感受性豊かな人",
+                color: "#ffd700"
+            },
+            "勇敢な探索者": {
+                traits: ["brave", "heroic", "ambitious"],
+                description: "危険を恐れず未知の領域に挑む冒険者",
+                color: "#ff4500"
+            },
+            "慎重な観察者": {
+                traits: ["cautious", "analytical", "methodical"],
+                description: "リスクを避けながら慎重に行動する賢明な判断者",
+                color: "#2e8b57"
+            },
+            "創造的思考者": {
+                traits: ["creative", "innovative", "open_minded"],
+                description: "既存の枠にとらわれない自由な発想力を持つ人",
+                color: "#ff69b4"
+            },
+            "哲学的探求者": {
+                traits: ["philosophical", "intellectual", "contemplative"],
+                description: "存在の意味を深く考える思索家",
+                color: "#800080"
+            },
+            "協調的解決者": {
+                traits: ["collaborative", "diplomatic", "balanced"],
+                description: "チームワークを重視し調和を求める協調者",
+                color: "#20b2aa"
+            },
+            "直感的行動者": {
+                traits: ["intuitive", "spontaneous", "adaptive"],
+                description: "直感に従って機敏に行動する自然体の人",
+                color: "#daa520"
+            },
+            "保守的守護者": {
+                traits: ["traditional", "protective", "stable"],
+                description: "伝統と秩序を重んじ安定を好む守護者",
+                color: "#8b4513"
+            },
+            "革新的変革者": {
+                traits: ["innovative", "progressive", "ambitious"],
+                description: "新しい可能性を追求し変革を起こす先駆者",
+                color: "#00ced1"
+            },
+            "バランス調整者": {
+                traits: ["balanced", "diplomatic", "adaptable"],
+                description: "様々な観点を統合しバランスを取る調整役",
+                color: "#696969"
+            },
+            "感情的共鳴者": {
+                traits: ["emotional", "empathetic", "passionate"],
+                description: "感情に深く共鳴し情熱的に行動する人",
+                color: "#dc143c"
+            },
+            "論理的分析者": {
+                traits: ["logical", "systematic", "objective"],
+                description: "論理と分析を武器に客観的に問題解決する人",
+                color: "#4682b4"
+            }
+        };
+
+        // Game State
+        let gameState = {
+            successCount: 0,
+            experience: 0,
+            level: "見習い",
+            currentTape: null,
+            repairProgress: 0,
+            personalityScores: {},
+            currentScene: 0,
+            gameInProgress: false
+        };
+
+        // Initialize personality scores
+        const traitList = ["analytical", "curious", "methodical", "empathetic", "protective", "nostalgic", "adventurous", "open_minded", "logical", "practical", "skeptical", "intuitive", "collaborative", "brave", "heroic", "ambitious", "cautious", "creative", "innovative", "philosophical", "intellectual", "contemplative", "diplomatic", "balanced", "spontaneous", "adaptive", "traditional", "stable", "progressive", "emotional", "passionate", "systematic", "objective", "trusting", "social", "realistic", "goal_oriented", "romantic"];
+
+        traitList.forEach(trait => {
+            gameState.personalityScores[trait] = 0;
+        });
+
+        // Initialize UI
+        function initUI() {
+            renderTapeGrid();
+            updateStats();
+        }
+
+        function renderTapeGrid() {
+            const grid = document.getElementById('tapeGrid');
+            grid.innerHTML = '';
+
+            tapeData.forEach(tape => {
+                const card = document.createElement('div');
+                card.className = 'tape-card';
+                card.onclick = () => openRepairModal(tape.id);
+
+                const conditionDots = Array(3).fill(0).map((_, i) => {
+                    const dot = document.createElement('div');
+                    dot.className = 'condition-dot';
+                    if (tape.condition === 'good') {
+                        dot.classList.add('good');
+                    } else if (tape.condition === 'fair' && i < 2) {
+                        dot.classList.add('fair');
+                    } else if (tape.condition === 'poor' && i === 0) {
+                        dot.classList.add('poor');
+                    }
+                    return dot.outerHTML;
+                }).join('');
+
+                card.innerHTML = `
+                    <img class="tape-image" src="${tape.image}" alt="${tape.title}" 
+                         onerror="this.style.background='linear-gradient(45deg, #2a2a2a, #404040)'; this.innerHTML='📼'; this.style.fontSize='40px'; this.style.display='flex'; this.style.alignItems='center'; this.style.justifyContent='center';">
+                    <div class="tape-title">${tape.title}</div>
+                    <div class="tape-status">${tape.status}</div>
+                    <div class="condition-indicator">${conditionDots}</div>
+                    <button class="repair-btn" ${tape.repaired ? 'disabled' : ''}>
+                        ${tape.repaired ? '復元済み' : '修復開始'}
+                    </button>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('successCount').textContent = gameState.successCount;
+            document.getElementById('experience').textContent = gameState.experience + ' XP';
+            
+            if (gameState.experience >= 500) {
+                gameState.level = "マスター";
+            } else if (gameState.experience >= 200) {
+                gameState.level = "熟練者";
+            } else if (gameState.experience >= 50) {
+                gameState.level = "中級者";
+            }
+            
+            document.getElementById('level').textContent = gameState.level;
+        }
+
+        function openRepairModal(tapeId) {
+            const tape = tapeData.find(t => t.id === tapeId);
+            if (!tape || tape.repaired) return;
+
+            gameState.currentTape = tape;
+            gameState.repairProgress = 0;
+            
+            document.getElementById('modalTapeTitle').textContent = tape.title;
+            document.getElementById('modalTapeImage').src = tape.image;
+            document.getElementById('modalTapeImage').onerror = function() {
+                this.style.background = 'linear-gradient(45deg, #2a2a2a, #404040)';
+                this.innerHTML = '📼';
+                this.style.fontSize = '60px';
+                this.style.display = 'flex';
+                this.style.alignItems = 'center';
+                this.style.justifyContent = 'center';
+                this.style.color = '#666';
+            };
+            document.getElementById('modalStoryText').textContent = tape.story;
+            
+            renderRepairSteps();
+            document.getElementById('repairModal').style.display = 'block';
+            document.getElementById('startRepair').style.display = 'inline-block';
+            document.getElementById('playGame').style.display = 'none';
+            document.getElementById('gameScreen').classList.add('hidden');
+        }
+
+        function renderRepairSteps() {
+            const stepsContainer = document.getElementById('repairSteps');
+            const tape = gameState.currentTape;
+            
+            stepsContainer.innerHTML = '';
+            
+            tape.steps.forEach((step, index) => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = `repair-step ${step.completed ? 'completed' : ''}`;
+                stepDiv.innerHTML = `
+                    <div class="step-title">${index + 1}. ${step.title}</div>
+                    <div class="step-description">${step.description}</div>
+                `;
+                stepsContainer.appendChild(stepDiv);
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('repairModal').style.display = 'none';
+            gameState.currentTape = null;
+            gameState.repairProgress = 0;
+            gameState.gameInProgress = false;
+            gameState.currentScene = 0;
+        }
+
+        function startRepair() {
+            if (!gameState.currentTape) return;
+            
+            showNotification('修復を開始しています...');
+            document.getElementById('startRepair').disabled = true;
+            
+            const tape = gameState.currentTape;
+            const steps = tape.steps;
+            let currentStep = 0;
+            
+            function completeNextStep() {
+                if (currentStep >= steps.length) {
+                    completeRepair();
+                    return;
+                }
+                
+                const step = steps[currentStep];
+                step.completed = true;
+                gameState.repairProgress = ((currentStep + 1) / steps.length) * 100;
+                
+                // Update UI
+                renderRepairSteps();
+                document.getElementById('progressFill').style.width = gameState.repairProgress + '%';
+                
+                // Add glitch effect occasionally
+                if (Math.random() < 0.3) {
+                    document.body.classList.add('glitch');
+                    setTimeout(() => document.body.classList.remove('glitch'), 300);
+                }
+                
+                showNotification(`${step.title} 完了`);
+                
+                currentStep++;
+                setTimeout(completeNextStep, 2000 + Math.random() * 3000);
+            }
+            
+            setTimeout(completeNextStep, 1000);
+        }
+
+        function completeRepair() {
+            const tape = gameState.currentTape;
+            tape.repaired = true;
+            gameState.successCount++;
+            gameState.experience += 50;
+            
+            showNotification('🎉 修復完了！ゲームが起動可能になりました');
+            
+            document.getElementById('startRepair').style.display = 'none';
+            document.getElementById('playGame').style.display = 'inline-block';
+            
+            updateStats();
+            renderTapeGrid();
+        }
+
+        function playGame() {
+            if (!gameState.currentTape || !gameState.currentTape.repaired) return;
+            
+            gameState.gameInProgress = true;
+            gameState.currentScene = 0;
+            
+            document.getElementById('gameScreen').classList.remove('hidden');
+            
+            const game = gameState.currentTape.gameData;
+            document.getElementById('gameTitle').textContent = game.title;
+            
+            showGameScene();
+        }
+
+        function showGameScene() {
+            const game = gameState.currentTape.gameData;
+            const scene = game.scenes[gameState.currentScene];
+            
+            if (!scene) {
+                endGame();
+                return;
+            }
+            
+            document.getElementById('gameContent').textContent = scene.text;
+            
+            const choicesContainer = document.getElementById('choiceButtons');
+            choicesContainer.innerHTML = '';
+            
+            scene.choices.forEach((choice, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = choice.text;
+                btn.onclick = () => makeChoice(choice);
+                choicesContainer.appendChild(btn);
+            });
+        }
+
+        function makeChoice(choice) {
+            // Update personality scores based on choice
+            Object.entries(choice.weight).forEach(([trait, weight]) => {
+                gameState.personalityScores[trait] = (gameState.personalityScores[trait] || 0) + weight;
+            });
+            
+            gameState.currentScene++;
+            
+            // Add some randomness and glitch effects
+            if (Math.random() < 0.4) {
+                document.getElementById('gameContent').classList.add('glitch');
+                setTimeout(() => {
+                    document.getElementById('gameContent').classList.remove('glitch');
+                    showGameScene();
+                }, 500);
+            } else {
+                setTimeout(showGameScene, 1000);
+            }
+        }
+
+        function endGame() {
+            // Calculate dominant personality type
+            const personalityResult = calculatePersonalityType();
+            
+            document.getElementById('gameContent').innerHTML = `
+                <div style="text-align: center;">
+                    <h3 style="color: ${personalityResult.color}; margin-bottom: 15px;">
+                        あなたは「${personalityResult.type}」です
+                    </h3>
+                    <p style="font-size: 14px; margin-bottom: 20px;">
+                        ${personalityResult.description}
+                    </p>
+                    <p style="font-size: 12px; color: #999;">
+                        主要特性: ${personalityResult.traits.join(', ')}
+                    </p>
+                </div>
+            `;
+            
+            document.getElementById('choiceButtons').innerHTML = `
+                <button class="choice-btn" onclick="closeModal()" style="background: rgba(0,255,65,0.2);">
+                    テープコレクションに戻る
+                </button>
+            `;
+            
+            gameState.experience += 25;
+            updateStats();
+            
+            showNotification(`🎭 診断完了: ${personalityResult.type}`);
+        }
+
+        function calculatePersonalityType() {
+            const scores = gameState.personalityScores;
+            let bestMatch = null;
+            let bestScore = -1;
+            
+            Object.entries(personalityTypes).forEach(([type, data]) => {
+                let score = 0;
+                data.traits.forEach(trait => {
+                    score += scores[trait] || 0;
+                });
+                
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMatch = {
+                        type: type,
+                        traits: data.traits,
+                        description: data.description,
+                        color: data.color
+                    };
+                }
+            });
+            
+            return bestMatch || {
+                type: "謎めいた探索者",
+                traits: ["mysterious", "unique", "undefined"],
+                description: "まだ定義されていない新しいタイプの人格です",
+                color: "#888888"
+            };
+        }
+
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Initialize the game
+        document.addEventListener('DOMContentLoaded', initUI);
+
+        // Add some ambient effects
+        setInterval(() => {
+            if (Math.random() < 0.1) {
+                document.body.style.filter = 'hue-rotate(' + Math.random() * 20 + 'deg)';
+                setTimeout(() => {
+                    document.body.style.filter = '';
+                }, 200);
+            }
+        }, 5000);
+
+        // Prevent context menu on mobile
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        
+        // Handle mobile touch events
+        document.addEventListener('touchstart', function(e) {
+            // Prevent zoom on double tap for game elements
+            if (e.target.closest('.tape-card, .repair-step, .choice-btn')) {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
